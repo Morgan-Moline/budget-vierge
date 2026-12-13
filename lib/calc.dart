@@ -91,40 +91,6 @@ Totals computeTotals(BudgetData d, DateTime now) {
   );
 }
 
-class LoanInfo {
-  LoanInfo(this.montant, this.mensualite, this.paidMonths, this.reste, this.endMonth);
-
-  final double montant;
-  final double mensualite;
-  final int paidMonths;
-  final double reste;
-
-  /// Month index of the estimated last payment.
-  final int? endMonth;
-
-  double get rembourse => montant - reste;
-  double get progress => montant > 0 ? ((montant - reste) / montant).clamp(0, 1).toDouble() : 0;
-}
-
-/// Remaining loan: amount at the start date minus one monthly payment
-/// for every monthly anniversary of that date already passed.
-LoanInfo loanInfo(BudgetData d, DateTime now) {
-  final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(d.pretDate);
-  var paid = 0;
-  int? endMonth;
-  if (m != null) {
-    final y = int.parse(m.group(1)!), mo = int.parse(m.group(2)!) - 1, day = int.parse(m.group(3)!);
-    paid = (now.year - y) * 12 + (now.month - 1 - mo) - (now.day < day ? 1 : 0);
-    if (paid < 0) paid = 0;
-    if (d.pretMensualite > 0) {
-      endMonth = y * 12 + mo + (d.pretMontant / d.pretMensualite).ceil();
-    }
-  }
-  var reste = round2(d.pretMontant - d.pretMensualite * paid);
-  if (reste < 0) reste = 0;
-  return LoanInfo(d.pretMontant, d.pretMensualite, paid, reste, endMonth);
-}
-
 class AmountResult {
   const AmountResult({this.value, this.expr, this.error});
 

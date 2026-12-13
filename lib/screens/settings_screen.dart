@@ -51,7 +51,7 @@ class ModuleSwitches extends StatelessWidget {
 int linesIn(BudgetData d, Module m) => switch (m) {
       Module.x4 => d.section('x4').length,
       Module.emprunts => d.section('emprunts').length,
-      Module.credits => d.versements.length + (d.pretMontant > 0 ? 1 : 0),
+      Module.credits => d.versements.length + d.loans.length,
     };
 
 const _baseText = 'Toujours présents : Entrées, Charges fixes, Abonnements, Charges aléatoires, '

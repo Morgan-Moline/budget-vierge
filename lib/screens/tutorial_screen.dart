@@ -64,7 +64,8 @@ const _modulePages = <Module, TutoPage>{
   Module.credits: TutoPage(
     Icons.savings_outlined,
     'Onglet Crédits',
-    'Suis le reste d’un emprunt : montant, mensualité et date de départ.\n\n'
+    'Ajoute tes crédits avec les chiffres de ton tableau d’amortissement : capital restant dû, prochaine échéance, '
+        'nombre d’échéances, mensualité et taux. L’app calcule chaque mois le capital restant, les intérêts et l’assurance.\n\n'
         'Et un remboursement : note chaque versement, l’app calcule ce qu’il reste à rembourser.',
   ),
 };

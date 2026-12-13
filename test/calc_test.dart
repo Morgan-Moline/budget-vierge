@@ -27,9 +27,6 @@ BudgetData exemple() => BudgetData(
         'autres': [Line(label: 'Cadeau', amount: 30), Line(label: 'Restaurant', amount: 45)],
       },
       decouvert: 100,
-      pretDate: '2026-05-25',
-      pretMontant: 1200,
-      pretMensualite: 100,
       detteTotal: 1000,
     );
 
@@ -50,11 +47,6 @@ void main() {
     expect(a.bySection['x4']! - b.bySection['x4']!, 50);
   });
 
-  test('reste emprunt', () {
-    final l = loanInfo(exemple(), nov);
-    expect(l.paidMonths, 5);
-    expect(l.reste, 700);
-  });
 
   test('montants avec calcul', () {
     expect(evalAmount('0,5+0,9+0,7').value, 2.1);

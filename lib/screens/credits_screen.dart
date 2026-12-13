@@ -7,6 +7,7 @@ import '../store.dart';
 import '../widgets/common.dart';
 import '../widgets/edit_sheet.dart';
 import 'budget_screen.dart';
+import 'loan_screens.dart';
 
 class CreditsScreen extends StatelessWidget {
   const CreditsScreen({super.key, required this.store, required this.now});
@@ -18,7 +19,6 @@ class CreditsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final d = store.data;
     final cur = monthIndexOf(now);
-    final loan = loanInfo(d, now);
     final verse = d.versements.fold(0.0, (a, v) => a + v.amount);
     var resteDette = round2(d.detteTotal - verse);
     if (resteDette < 0) resteDette = 0;
@@ -31,25 +31,24 @@ class CreditsScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        _BigCard(
-          title: 'Reste emprunt',
-          subtitle: d.pretDate.isEmpty ? 'Date de départ non renseignée' : 'Depuis le ${dateLong(d.pretDate)}',
-          action: TextButton(onPressed: () => _editLoan(context), child: const Text('Modifier')),
-          value: money(loan.reste),
-          meter: Meter(
-            value: loan.progress,
-            left: Caption('Remboursé', money(loan.rembourse), after: ' · ${(loan.progress * 100).round()} %'),
-            right: loan.endMonth == null
-                ? null
-                : Caption('Fin estimée', monthLong(loan.endMonth! - 1)),
+        for (final l in d.loans) ...[
+          LoanCard(key: ValueKey(l.id), store: store, loan: l, now: now),
+          const SizedBox(height: 14),
+        ],
+        if (d.loans.isEmpty) ...[
+          Text('Aucun crédit suivi pour l’instant. Ajoute-le avec les chiffres de ton tableau d’amortissement.',
+              style: TextStyle(color: cs.onSurfaceVariant)),
+          const SizedBox(height: 8),
+        ],
+        Align(
+          alignment: Alignment.centerLeft,
+          child: FilledButton.tonalIcon(
+            onPressed: () => openLoanForm(context, store, null),
+            icon: const Icon(Icons.add),
+            label: const Text('Ajouter un crédit'),
           ),
-          details: [
-            ('Montant', money(loan.montant)),
-            ('Mensualité', money(loan.mensualite)),
-            ('Mensualités passées', '${loan.paidMonths}'),
-          ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 20),
         _BigCard(
           title: 'Remboursement',
           subtitle: '${d.versements.length} versement${d.versements.length > 1 ? 's' : ''}',
@@ -97,39 +96,8 @@ class CreditsScreen extends StatelessWidget {
             total: '${money(sumLines(emprunts))}/mois',
           ),
         ],
-        const SizedBox(height: 12),
-        Text(
-          'Le reste de l’emprunt enlève une mensualité pour chaque mois passé depuis la date de départ.',
-          style: TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
-        ),
       ],
     );
-  }
-
-  Future<void> _editLoan(BuildContext context) async {
-    final d = store.data;
-    final r = await showEditSheet(
-      context,
-      const EditSpec(
-        title: 'Reste emprunt',
-        showLabel: false,
-        dateField: DateField.date,
-        dateName: 'Date de départ',
-        amountName: 'Montant restant à cette date (€)',
-        amount2Name: 'Mensualité (€)',
-      ),
-      EditValues(
-        date: d.pretDate,
-        amount: amountText(d.pretMontant, null),
-        amount2: amountText(d.pretMensualite, null),
-      ),
-    );
-    if (r == null) return;
-    store.update((d) {
-      d.pretDate = r.date;
-      d.pretMontant = r.amount ?? 0;
-      d.pretMensualite = r.amount2 ?? 0;
-    });
   }
 
   Future<void> _editDette(BuildContext context) async {
@@ -182,7 +150,6 @@ class _BigCard extends StatelessWidget {
     required this.action,
     required this.value,
     required this.meter,
-    this.details = const [],
     this.footer,
   });
 
@@ -191,7 +158,6 @@ class _BigCard extends StatelessWidget {
   final Widget action;
   final String value;
   final Widget meter;
-  final List<(String, String)> details;
   final Widget? footer;
 
   @override
@@ -227,23 +193,6 @@ class _BigCard extends StatelessWidget {
                 Text(value, style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w800, letterSpacing: -.5)),
                 const SizedBox(height: 12),
                 Padding(padding: const EdgeInsets.only(right: 8), child: meter),
-                if (details.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  Wrap(
-                    spacing: 24,
-                    runSpacing: 8,
-                    children: [
-                      for (final (k, v) in details)
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(k, style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
-                            Text(v, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
-                          ],
-                        ),
-                    ],
-                  ),
-                ],
               ],
             ),
           ),

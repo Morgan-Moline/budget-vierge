@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'loan.dart';
+
 final _rand = Random();
 
 /// Generates a short unique identifier for new lines.
@@ -116,7 +118,7 @@ enum EndKind { none, date, month }
 enum Module {
   x4('Paiements en 4×', 'Achats payés en plusieurs fois, avec leur dernière échéance.'),
   emprunts('Emprunts', 'Mensualités de crédits, à cocher quand elles sont prélevées.'),
-  credits('Onglet Crédits', 'Reste d’un emprunt et suivi d’un remboursement (une dette à rembourser).');
+  credits('Onglet Crédits', 'Capital restant dû de tes crédits, avec tableau d’amortissement, et suivi d’un remboursement.');
 
   const Module(this.title, this.description);
 
@@ -161,9 +163,7 @@ class BudgetData {
     Map<String, List<Line>>? lines,
     this.positif = 0,
     this.decouvert = 0,
-    this.pretDate = '',
-    this.pretMontant = 0,
-    this.pretMensualite = 0,
+    List<Loan>? loans,
     this.detteTotal = 0,
     List<Versement>? versements,
     Set<Module>? modules,
@@ -171,7 +171,8 @@ class BudgetData {
     this.tutoSeen = false,
     this.lastBackup = '',
     this.backupSnooze = '',
-  })  : lines = lines ?? {for (final s in sections) s.key: <Line>[]},
+  })  : loans = loans ?? [],
+        lines = lines ?? {for (final s in sections) s.key: <Line>[]},
         versements = versements ?? [],
         modules = modules ?? <Module>{};
 
@@ -180,9 +181,8 @@ class BudgetData {
   final Map<String, List<Line>> lines;
   double positif;
   double decouvert;
-  String pretDate;
-  double pretMontant;
-  double pretMensualite;
+  /// Credits followed in the Crédits tab, with their amortization table.
+  List<Loan> loans;
 
   /// Debt being repaid (onglet Crédits > Remboursement).
   double detteTotal;
@@ -220,9 +220,9 @@ class BudgetData {
       lines: {for (final s in sections) s.key: _lines(j[s.key])},
       positif: _toDouble(compte['positif']) ?? 0,
       decouvert: _toDouble(compte['decouvert']) ?? 0,
-      pretDate: (pret['date'] as String?) ?? '',
-      pretMontant: _toDouble(pret['montant']) ?? 0,
-      pretMensualite: _toDouble(pret['mensualite']) ?? 0,
+      loans: (j['loans'] is List)
+          ? (j['loans'] as List).whereType<Map>().map((e) => Loan.fromJson(Map<String, dynamic>.from(e))).toList()
+          : _migrateLoan(pret),
       detteTotal: _toDouble(dette['total']) ?? 0,
       versements: (dette['versements'] is List)
           ? (dette['versements'] as List)
@@ -248,7 +248,14 @@ class BudgetData {
         'modules': [for (final m in Module.values) if (modules.contains(m)) m.name],
         for (final s in sections) s.key: section(s.key).map((e) => e.toJson()).toList(),
         'compte': {'positif': positif, 'decouvert': decouvert},
-        'pret': {'date': pretDate, 'montant': pretMontant, 'mensualite': pretMensualite},
+        'loans': loans.map((e) => e.toJson()).toList(),
         'remboursement': {'total': detteTotal, 'versements': versements.map((e) => e.toJson()).toList()},
       };
+}
+
+/// The old « Reste emprunt » card (start date, amount, monthly payment) becomes a credit.
+List<Loan> _migrateLoan(Map pret) {
+  final l = legacyLoan((pret['date'] as String?) ?? '', _toDouble(pret['montant']) ?? 0,
+      _toDouble(pret['mensualite']) ?? 0, DateTime.now());
+  return l == null ? [] : [l];
 }
